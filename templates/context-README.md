@@ -39,6 +39,15 @@ topic and extend it instead.
 5. **Record as you go** — update the matching `docs/` file, the plan, `.env.example`; and if you
    made a real architectural call, record an ADR.
 
+## Recording a decision
+
+Made an architectural call — a schema shape, an API contract, an auth model, a stack choice, an IA
+decision? Record it so it isn't forgotten or silently reversed: ask your AI coding assistant to
+record it (the ctxinit skill, if installed, numbers the ADR, fills `decisions/template.md`, flags
+any conflicting prior ADR, and regenerates the index), or run its CLI directly —
+`python3 <ctxinit-dir>/scripts/adr.py new "..." --dir context/decisions`. Same skill also answers
+*"why did we decide X"* and handles superseding an old decision with a new one.
+
 ## How agent tools find this (single-source law)
 
 There is **one canonical source**; each agent references it rather than keeping a copy:

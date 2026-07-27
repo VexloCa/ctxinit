@@ -3,7 +3,9 @@
 Initializes a project's engineering foundation: a single-source **`context/` knowledge hub**
 (binding rules, security law, component-architecture law, docs, plans, an ADR decision log, a
 technical-debt registry, a repo map) plus thin agent entry-point files (`CLAUDE.md`, `AGENTS.md`,
-`.cursor/rules/*.mdc`) that **reference** the hub instead of copying it.
+`.cursor/rules/*.mdc`) that **reference** the hub instead of copying it. It also owns that decision
+log going forward — recording, querying, and superseding ADRs through a deterministic, dependency-
+free CLI — so the log never drifts and no decision silently contradicts an earlier one.
 
 Modeled on a knowledge-hub design proven on a real production codebase, genericized for any
 project.
@@ -38,6 +40,24 @@ three tools read the exact same rules going forward regardless of which one gene
 | --- | --- |
 | `/ctxinit` | Interviews you (admin panel? portal? landing? mobile app? API? — or a free-form description), picks the house architecture (Flutter app · NestJS API · Next.js web · PostgreSQL), and generates the full `context/` hub + `CLAUDE.md`/`AGENTS.md`/`.cursor` entry points. |
 | `/ctxinit --sync` | Scans the codebase and regenerates `context/map.md` plus the component-reuse registry in rule 01; flags near-duplicate components as technical-debt entries. |
+| *("record this decision", "why did we decide X", "we're reversing…")* | Records, queries, or supersedes an ADR in `context/decisions/` via `scripts/adr.py` — no explicit command needed, natural language triggers it once the log exists. |
+
+### The decision log in more detail
+
+`context/decisions/` is a durable, drift-proof log of *why* the project is built the way it is —
+not a one-time file dump. A standard-library Python CLI (`scripts/adr.py`) makes it deterministic:
+
+```bash
+python3 scripts/adr.py new "Adopt X for Y" --status Accepted --tags data,architecture   # record
+python3 scripts/adr.py new "Replace Y with Z" --supersedes 0007                         # supersede
+python3 scripts/adr.py list --status Accepted                                           # query
+python3 scripts/adr.py status 0012 Accepted                                             # ratify
+python3 scripts/adr.py index                                                            # rebuild the index
+```
+
+Numbering, the ADR template, the index table, and the supersede chains are all generated from the
+files — never hand-maintained, so they can't drift from reality. Only `Accepted` ADRs are binding;
+`Superseded` and `Rejected` ones are kept, not deleted, because the *reasoning* is the asset.
 
 ## Install
 
@@ -59,7 +79,9 @@ description-based auto-triggering), add an explicit pointer to `~/.claude/CLAUDE
 ```markdown
 # ctxinit
 - **ctxinit** (`~/.claude/skills/ctxinit/SKILL.md`) - initialize a project's context/ knowledge hub
-  and engineering rules; `--sync` regenerates the map + component registry. Trigger: `/ctxinit`
+  and engineering rules, and record/query/supersede its ADRs; `--sync` regenerates the map +
+  component registry. Trigger: `/ctxinit`, or naturally on "record this decision"/"why did we
+  decide X".
 When the user types `/ctxinit`, invoke the Skill tool with `skill: "ctxinit"` before doing anything else.
 ```
 
@@ -121,17 +143,25 @@ Edit a rule once, every tool sees the change next session.
 ```
 ctxinit/
 ├── SKILL.md                  # the skill — modes, interview, generation steps, single-source law
+├── scripts/
+│   └── adr.py                 # dependency-free ADR CLI: locate · init · new · status · index · list
 ├── references/
-│   ├── interview.md          # question flow + description→surfaces mapping + placeholder map
-│   ├── architectures.md      # house stacks per surface, repo layouts (monorepo/multi-repo)
-│   └── sync.md               # --sync procedure (map + component registry + debt flagging)
-└── templates/                # generic, placeholder-driven templates the skill instantiates
-    ├── context-README.md     # the hub's "map of the map"
-    ├── map.md                # where-is-it index skeleton
-    ├── rules/00…06           # foundation · components · data/forms/state · docs · plans · security · testing
-    ├── decisions/            # ADR README + template
-    ├── debt/README.md        # technical-debt registry
-    └── agents/               # CLAUDE.md / AGENTS.md / cursor-context.mdc pointer templates
+│   ├── interview.md           # question flow + description→surfaces mapping + placeholder map
+│   ├── architectures.md       # house stacks per surface, repo layouts (monorepo/multi-repo)
+│   ├── sync.md                # --sync procedure (map + component registry + debt flagging)
+│   └── adr/                   # ADR mode reference, loaded on demand
+│       ├── adr-format.md      #   frontmatter schema, status lifecycle, numbering, slugs
+│       ├── workflows.md       #   detailed record/query/supersede steps
+│       ├── faq.md             #   when an ADR is warranted, rationale
+│       └── examples/          #   a fully populated sample log incl. a supersede chain
+└── templates/                 # generic, placeholder-driven templates the skill instantiates
+    ├── context-README.md      # the hub's "map of the map"
+    ├── map.md                 # where-is-it index skeleton
+    ├── rules/00…06            # foundation · components · data/forms/state · docs · plans · security · testing
+    ├── decisions/             # ADR log seed: README.md (with CLI markers) + template.md — the ONE
+    │                          #   template scripts/adr.py and Init mode both read from
+    ├── debt/README.md         # technical-debt registry
+    └── agents/                # CLAUDE.md / AGENTS.md / cursor-context.mdc pointer templates
 ```
 
 ## Design principles
@@ -144,8 +174,8 @@ ctxinit/
 - **Security as standing law** — OWASP ASVS L2 baseline: auth-first, server-side validation,
   tenancy scoping in the query, no fallback secrets, content-sniffed uploads, durable rate limits.
 - **Debt is logged, never extended** — known shortcuts get a TD id, severity, and status.
-- **Decisions get ADRs** — with alternatives and supersede chains, so nothing is silently
-  re-litigated.
+- **Decisions get ADRs** — with alternatives and supersede chains, generated by a deterministic CLI
+  rather than hand-maintained, so nothing is silently re-litigated and the index can't drift.
 
 ## License
 
