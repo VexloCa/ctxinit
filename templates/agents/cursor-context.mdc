@@ -1,0 +1,10 @@
+---
+description: Binding engineering rules — canonical copies live in context/rules/
+globs: ["**/*"]
+alwaysApply: true
+---
+
+All binding rules for this repo live in `context/rules/00…06` — read and follow them; start at
+`context/README.md` for orientation. This stub exists only because Cursor needs a file to glob.
+Do not add rule text here — `context/rules/` is the single canonical copy, and any agent
+generating its own config must likewise point to `context/` rather than copy from it.
